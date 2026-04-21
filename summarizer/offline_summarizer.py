@@ -4,7 +4,7 @@ from typing import List, Dict
 import re
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "gemma3"
+MODEL_NAME = "tinyllama"  # Change to "gemma3" if you want to test with Gemma 3
 
 def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
     """
@@ -17,11 +17,12 @@ def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
         "options": {
             "num_predict": max_tokens,
             "temperature": 0.1,  # Low temperature for consistent summaries
+            "num_ctx": 1024   # 🔥 reduces memory usage
         }
     }
     
     try:
-        response = requests.post(OLLAMA_URL, json=payload, timeout=60)
+        response = requests.post(OLLAMA_URL, json=payload, timeout=300)
         response.raise_for_status()
         result = response.json()
         return result.get("response", "").strip()
@@ -90,7 +91,7 @@ Transcript:
 
 Summary:"""
     
-    summary = _call_ollama(prompt, max_tokens=400)
+    summary = _call_ollama(prompt, max_tokens=200)
     
     if not summary:
         # Fallback
@@ -174,7 +175,7 @@ Summary text:
 
 Bullet points:"""
     
-    bullets = _call_ollama(prompt, max_tokens=300)
+    bullets = _call_ollama(prompt, max_tokens=150)
     
     if not bullets:
         # Fallback: split into simple bullets

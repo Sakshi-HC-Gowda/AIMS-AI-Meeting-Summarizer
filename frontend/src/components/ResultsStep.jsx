@@ -48,7 +48,7 @@ export default function ResultsStep({ editableMeeting, summaryPoints }) {
               </div>
             </div>
           </div>
-
+          {/*}
           <div className="rounded-3xl border border-slate-200 bg-white/85 p-6">
             <h3 className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Action Items</h3>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -73,7 +73,7 @@ export default function ResultsStep({ editableMeeting, summaryPoints }) {
                 <p className="text-sm text-slate-500">No action items detected yet.</p>
               )}
             </div>
-          </div>
+          </div>*/}
         </div>
       ) : (
         <p className="text-sm text-slate-500">Run AIMS in Step 2 to populate results.</p>

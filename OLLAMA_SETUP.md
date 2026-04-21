@@ -42,7 +42,7 @@ Keep this terminal open - the Ollama service needs to be running for summarizati
 Open a **new terminal** (leave the `ollama serve` terminal running) and run:
 
 ```bash
-ollama pull gemma3
+ollama pull tinyllama
 ```
 
 This will download the Gemma 3 model (~12GB). First run takes time, but it's cached locally after download.
@@ -63,7 +63,7 @@ Test if Ollama is working:
 curl -X POST http://localhost:11434/api/generate \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gemma3",
+    "model": "tinyllama",
     "prompt": "What is 2+2?",
     "stream": false
   }'

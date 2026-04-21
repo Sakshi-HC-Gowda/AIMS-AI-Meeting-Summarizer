@@ -1,6 +1,19 @@
 import { FileText } from "lucide-react";
 import SectionCard from "../components/SectionCard";
 
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderRichText(text) {
+  return {
+    __html: escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"),
+  };
+}
+
 export default function OutputPage({ editableMeeting, summaryPoints }) {
   return (
     <div className="space-y-6">
@@ -21,21 +34,22 @@ export default function OutputPage({ editableMeeting, summaryPoints }) {
             <div className="mt-8 space-y-8">
               <section>
                 <h4 className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Summary</h4>
-                <div className="mt-4 space-y-3">
+                <ul className="mt-4 list-disc space-y-3 pl-5 text-base leading-8 text-slate-700">
                   {summaryPoints.length ? (
                     summaryPoints.map((point, index) => (
-                      <p key={`${point}-${index}`} className="text-base leading-8 text-slate-700">
-                        {point}
-                      </p>
+                      <li
+                        key={`${point}-${index}`}
+                        dangerouslySetInnerHTML={renderRichText(point)}
+                      />
                     ))
                   ) : (
-                    <p className="text-sm text-slate-500">No summary available yet.</p>
+                    <li className="text-sm text-slate-500">No summary available yet.</li>
                   )}
-                </div>
+                </ul>
               </section>
 
               <section>
-                <h4 className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Key Points</h4>
+                <h4 className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Key Topics</h4>
                 <div className="mt-4 space-y-3">
                   {editableMeeting.decisions.length ? (
                     editableMeeting.decisions.map((decision, index) => (
@@ -49,28 +63,6 @@ export default function OutputPage({ editableMeeting, summaryPoints }) {
                 </div>
               </section>
 
-              <section>
-                <h4 className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Action Items</h4>
-                <div className="mt-4 space-y-4">
-                  {editableMeeting.action_items.length ? (
-                    editableMeeting.action_items.map((item, index) => (
-                      <div key={`${item.task}-${index}`} className="rounded-2xl border border-slate-200 px-4 py-4">
-                        <p className="font-medium text-slate-900">{item.task}</p>
-                        <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600">
-                          <span className="rounded-full bg-slate-100 px-3 py-1">
-                            Owner: {item.responsible || "Not assigned"}
-                          </span>
-                          <span className="rounded-full bg-slate-100 px-3 py-1">
-                            Deadline: {item.deadline || "Not set"}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-slate-500">No action items extracted yet.</p>
-                  )}
-                </div>
-              </section>
             </div>
           </article>
         ) : (
