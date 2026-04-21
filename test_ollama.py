@@ -72,7 +72,7 @@ def test_ollama_generation():
     
     try:
         payload = {
-            "model": "gemma3",
+            "model": "tinyllama",
             "prompt": "Summarize this in one sentence: The meeting discussed project timelines and budget allocation.",
             "stream": False,
             "options": {
@@ -84,7 +84,7 @@ def test_ollama_generation():
         response = requests.post(
             "http://localhost:11434/api/generate",
             json=payload,
-            timeout=120
+            timeout=300
         )
         response.raise_for_status()
         result = response.json()

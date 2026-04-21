@@ -103,9 +103,14 @@ function buildEmailBody(meeting) {
 
 function splitSummary(summary) {
   return (summary || "")
+    .replace(/\r/g, "")
     .split("\n")
-    .map((line) => line.replace(/^[-\u2022]\s*/u, "").trim())
-    .filter(Boolean);
+    .map((line) => line.replace(/^[\-\u2022\*]\s*/u, "").trim())
+    .filter(Boolean)
+    .filter(
+      (line) =>
+        !/(would you like me|would you like to|adjust bullet|remove that|do you want)/i.test(line),
+    );
 }
 
 function pageMeta(pageId) {

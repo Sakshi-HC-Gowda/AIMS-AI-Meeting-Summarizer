@@ -1,6 +1,19 @@
 import { ClipboardList, FileText } from "lucide-react";
 import SectionCard from "./SectionCard";
 
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderRichText(text) {
+  return {
+    __html: escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"),
+  };
+}
+
 export default function AIOutputPage({ editableMeeting, summaryPoints }) {
   const title = editableMeeting?.metadata?.title || "Untitled Meeting";
 
@@ -32,32 +45,35 @@ export default function AIOutputPage({ editableMeeting, summaryPoints }) {
 
               <div className="rounded-3xl border border-slate-200 bg-white/90 p-8">
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Summary</p>
-                <div className="mt-4 space-y-4">
+                <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-slate-700">
                   {summaryPoints.length ? (
                     summaryPoints.map((point, index) => (
-                      <p key={`${point}-${index}`} className="text-sm leading-7 text-slate-700">
-                        {point}
-                      </p>
+                      <li
+                        key={`${point}-${index}`}
+                        dangerouslySetInnerHTML={renderRichText(point)}
+                      />
                     ))
                   ) : (
-                    <p className="text-sm text-slate-500">No summary has been generated yet.</p>
+                    <li className="text-sm text-slate-500">No summary has been generated yet.</li>
                   )}
-                </div>
+                </ul>
               </div>
             </div>
 
             <div className="space-y-6">
               <SectionCard
-                title="Key Points"
+                title="Key Topics"
                 subtitle="Highlights extracted from the generated summary."
                 icon={ClipboardList}
               >
                 <div className="space-y-3">
                   {summaryPoints.length ? (
                     summaryPoints.map((point, index) => (
-                      <div key={`${point}-${index}`} className="rounded-2xl border border-slate-200 bg-white/90 p-4 text-sm text-slate-700">
-                        {point}
-                      </div>
+                      <div
+                        key={`${point}-${index}`}
+                        className="rounded-2xl border border-slate-200 bg-white/90 p-4 text-sm text-slate-700"
+                        dangerouslySetInnerHTML={renderRichText(point)}
+                      />
                     ))
                   ) : (
                     <p className="text-sm text-slate-500">No key points available.</p>
@@ -65,26 +81,6 @@ export default function AIOutputPage({ editableMeeting, summaryPoints }) {
                 </div>
               </SectionCard>
 
-              <SectionCard
-                title="Action Items"
-                subtitle="Tasks identified from the meeting output."
-                icon={ClipboardList}
-              >
-                <div className="space-y-3">
-                  {editableMeeting.action_items.length ? (
-                    editableMeeting.action_items.map((item, index) => (
-                      <div key={`${item.task}-${index}`} className="rounded-2xl border border-slate-200 bg-white/90 p-4">
-                        <p className="text-sm font-medium text-slate-900">{item.task}</p>
-                        <p className="mt-2 text-sm text-slate-500">
-                          {item.responsible || "Unassigned"} {item.deadline ? `· ${item.deadline}` : ""}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-slate-500">No action items available.</p>
-                  )}
-                </div>
-              </SectionCard>
             </div>
           </div>
         ) : (

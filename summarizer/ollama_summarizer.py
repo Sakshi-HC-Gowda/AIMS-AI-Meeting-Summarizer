@@ -12,8 +12,8 @@ import re
 
 # Ollama Configuration
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
-MODEL_NAME = os.getenv("OLLAMA_MODEL_NAME", "gemma3:latest")
-TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))  # request timeout in seconds
+MODEL_NAME = os.getenv("OLLAMA_MODEL_NAME", "tinyllama")
+TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # request timeout in seconds
 OLLAMA_WARMUP = os.getenv("OLLAMA_WARMUP", "true").lower() in ("1", "true", "yes")
 WARMUP_PROMPT = os.getenv("OLLAMA_WARMUP_PROMPT", "Please summarize this short sentence:")
 
@@ -38,6 +38,7 @@ def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
         "options": {
             "num_predict": max_tokens,
             "temperature": 0.1,  # Low temperature for consistent summaries
+            "num_ctx": 1024   # 🔥 reduces memory usage
         }
     }
     
@@ -209,7 +210,7 @@ Transcript:
 Summary:"""
     
     try:
-        summary = _call_ollama(prompt, max_tokens=400)
+        summary = _call_ollama(prompt, max_tokens=200)
     except RuntimeError as e:
         print(f"Warning: {e}")
         summary = None
@@ -265,7 +266,7 @@ Summary text:
 Bullet points:"""
     
     try:
-        bullets = _call_ollama(prompt, max_tokens=300)
+        bullets = _call_ollama(prompt, max_tokens=150)
     except RuntimeError as e:
         print(f"Warning: {e}")
         bullets = None

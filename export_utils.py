@@ -195,7 +195,7 @@ class MeetingExporter:
             doc.add_paragraph("----")
 
         # Decisions (only if provided)
-        decisions = meeting_data.get("decisions", [])
+        """decisions = meeting_data.get("decisions", [])
         doc.add_heading("Decisions", level=2)
         if decisions:
             for d in decisions:
@@ -205,21 +205,7 @@ class MeetingExporter:
         else:
             doc.add_paragraph("• (No decisions provided)")
         doc.add_paragraph("----")
-
-        # Action Items
-        actions = meeting_data.get("action_items", [])
-        if actions:
-            doc.add_heading("Action Items", level=2)
-            for a in actions:
-                sentence = self._format_action_sentence(
-                    a.get("task", ""),
-                    a.get("responsible", ""),
-                    a.get("deadline", "")
-                )
-                if sentence:
-                    doc.add_paragraph(f"• {sentence}")
-            doc.add_paragraph("----")
-
+        """
         # Next Meeting
         next_m = meeting_data.get("next_meeting", {})
         if any(next_m.values()):
@@ -325,7 +311,7 @@ class MeetingExporter:
             story.append(Spacer(1, 12))
             story.append(Paragraph("----", styles["Body"]))
             story.append(Spacer(1, 12))
-
+        """
         # Decisions (only if provided)
         decisions = meeting_data.get("decisions", [])
         story.append(Paragraph("Decisions", styles["Heading"]))
@@ -339,25 +325,7 @@ class MeetingExporter:
         story.append(Spacer(1, 12))
         story.append(Paragraph("----", styles["Body"]))
         story.append(Spacer(1, 12))
-
-        # Action items
-        items = meeting_data.get("action_items", [])
-        if items:
-            story.append(Paragraph("Action Items", styles["Heading"]))
-            for a in items:
-                sentence = self._format_action_sentence(
-                    a.get("task", ""),
-                    a.get("responsible", ""),
-                    a.get("deadline", "")
-                )
-                if sentence:
-                    story.append(Paragraph(f"• {sentence}", styles["Body"]))
-            story.append(Spacer(1, 12))
-            story.append(
-                Paragraph("----", styles["Body"])
-            )
-            story.append(Spacer(1, 12))
-
+        """
         # Next meeting
         next_m = meeting_data.get("next_meeting", {})
         if any(next_m.values()):

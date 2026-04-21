@@ -1,7 +1,7 @@
 import { FileAudio, FileText, Files } from "lucide-react";
 import SectionCard from "./SectionCard";
 import InputMethodTabs from "./InputMethodTabs";
-
+import AudioUploadStep from "./AudioUploadStep";
 export default function InputStep({
   inputMethods,
   inputMethod,
@@ -9,7 +9,8 @@ export default function InputStep({
   setInputMethod,
   setInputs,
   handleTxtUpload,
-}) {
+}) 
+{
   return (
     <SectionCard
       title="Step 1: Input"
@@ -24,24 +25,15 @@ export default function InputStep({
         />
 
         {inputMethod === "audio" ? (
-          <label className="block rounded-3xl border border-dashed border-slate-300 bg-white/80 p-6">
-            <span className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
-              <FileAudio size={18} />
-              Upload audio file
-            </span>
-            <input
-              type="file"
-              accept=".mp3,.wav,.m4a"
-              className="mt-3 block w-full text-sm text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-slateblue file:px-4 file:py-2 file:font-medium file:text-white"
-              onChange={(event) =>
-                setInputs((current) => ({ ...current, audioFile: event.target.files?.[0] || null }))
-              }
-            />
-            <p className="mt-4 text-sm text-slate-500">
-              {inputs.audioFile ? `Selected: ${inputs.audioFile.name}` : "No audio file selected."}
-            </p>
-          </label>
-        ) : null}
+          <AudioUploadStep
+    onTranscriptReady={(text) => {
+      setInputs((prev) => ({
+        ...prev,
+        pastedText: text
+      }));
+    }}
+  />
+) : null}
 
         {inputMethod === "text" ? (
           <div className="rounded-3xl border border-slate-200 bg-white/80 p-6">
