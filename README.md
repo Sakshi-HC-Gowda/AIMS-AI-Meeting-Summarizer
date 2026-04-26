@@ -46,7 +46,8 @@ MeetingMinutesAI/
 |-- audio_processing/
 |-- summarizer/
 |-- export_utils.py
-`-- app.py
+|-- email_utils.py
+`-- requirements.txt
 ```
 
 ---
@@ -195,11 +196,13 @@ Use either:
 
 ## Notes
 
-* The backend reuses modules from `audio_processing/`, `summarizer/`, and `export_utils.py`
+* The backend reuses modules from `audio_processing/`, `summarizer/`, `export_utils.py`, and `email_utils.py`
+* The legacy Streamlit UI has been removed; use `backend/app.py` and `frontend/`
 * Set `ENABLE_DIARIZATION=true` for speaker separation fallback
 * Ollama must be running (`ollama serve`) before backend
 * Recommended model: `tinyllama` (for 8GB RAM systems)
 * Avoid using heavy models like `gemma3` on low RAM systems
+* Configure SMTP with environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`, `SMTP_USE_TLS`
 
 ---
 

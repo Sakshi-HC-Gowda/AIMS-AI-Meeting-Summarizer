@@ -20,7 +20,8 @@ MeetingMinutesAI/
 |-- audio_processing/
 |-- summarizer/
 |-- export_utils.py
-`-- app.py
+|-- email_utils.py
+`-- requirements.txt
 ```
 
 ## Backend
@@ -91,7 +92,9 @@ Send JSON with:
 
 ## Notes
 
-- The backend reuses the current modules from `audio_processing/`, `summarizer/`, and `export_utils.py`.
+- The backend reuses the current modules from `audio_processing/`, `summarizer/`, `export_utils.py`, and `email_utils.py`.
+- The legacy Streamlit UI has been removed; use `backend/app.py` and `frontend/`.
+- Configure SMTP with environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`, `SMTP_USE_TLS`.
 - Set `ENABLE_DIARIZATION=true` if you want the backend to apply the existing diarization fallback.
 - The export endpoints accept the `structured_summary` object returned by `/api/process` or `/api/summarize`.
 - Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_SENDER` before using the email step.

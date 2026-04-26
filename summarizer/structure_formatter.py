@@ -144,10 +144,11 @@ def extract_decisions_and_actions(full_text):
 
     return decisions[:15], actions[:15]
 
-def build_structure(diarized_segments, merged_summary, full_transcript_text):
-    from nlp_processor import MeetingNLPProcessor
+def build_structure(diarized_segments, merged_summary, full_transcript_text, processor=None):
+    if processor is None:
+        from backend.utils.nlp_processor import MeetingNLPProcessor
 
-    processor = MeetingNLPProcessor()
+        processor = MeetingNLPProcessor()
 
     metadata = extract_metadata_from_text(full_transcript_text)
     attendees = extract_attendees(diarized_segments)

@@ -36,14 +36,6 @@ export default function AppSidebar({ items, activePage, onSelect }) {
           })}
         </div>
       </nav>
-
-      <div className="border-t border-slate-200 px-6 py-5">
-        <div className="rounded-2xl bg-slate-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">System</p>
-          <p className="mt-2 text-sm font-medium text-slate-900">Whisper + BART</p>
-          <p className="mt-1 text-sm text-slate-500">Production workflow across transcription, extraction, and export.</p>
-        </div>
-      </div>
     </aside>
   );
 }

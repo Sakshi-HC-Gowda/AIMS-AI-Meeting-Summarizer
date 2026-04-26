@@ -2,14 +2,13 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
-import PyPDF2
-import pdfplumber
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
-from config import Config
+from backend.config import Config
+from backend.utils.email_utils import send_summary_email
 
 PROJECT_ROOT = Config.PROJECT_ROOT
 if str(PROJECT_ROOT) not in os.sys.path:
@@ -21,21 +20,30 @@ from audio_processing.transcript_parser import (
     has_timestamp_format,
     parse_transcript_with_timestamps,
 )
-from email_utils import send_summary_email
-from export_utils import MeetingExporter
 from summarizer.ollama_summarizer import (
     build_topic_bullets_from_chunks_ollama as build_topic_bullets_from_chunks,
     merge_bullet_summaries_ollama as merge_bullet_summaries,
     merge_summaries_text,
+    ollama_is_available,
     summarize_chunks_ollama as summarize_chunks_bart,
     summarize_global_ollama as summarize_global,
     warmup_ollama_model,
+)
+from summarizer.bart_summarizer import (
+    build_topic_bullets_from_chunks as build_topic_bullets_local,
+    merge_bullet_summaries as merge_bullet_summaries_local,
+    summarize_chunks_bart as summarize_chunks_local,
+    summarize_global as summarize_global_local,
 )
 from summarizer.structure_formatter import (
     build_structure,
     extract_decisions_and_actions,
 )
 from summarizer.summarize import chunk_transcript
+
+if TYPE_CHECKING:
+    from backend.utils.export_utils import MeetingExporter
+    from backend.utils.nlp_processor import MeetingNLPProcessor
 
 
 def convert_audio_to_wav(file_path: str) -> str:
@@ -131,10 +139,65 @@ class MeetingService:
     def __init__(self):
         self.temp_dir = Path(Config.TEMP_DIR)
         self.temp_dir.mkdir(parents=True, exist_ok=True)
-        self.exporter = MeetingExporter(header_image_path=str(PROJECT_ROOT / "college_header.jpg"))
+        self.exporter: Optional["MeetingExporter"] = None
+        self._nlp_processor: Optional["MeetingNLPProcessor"] = None
 
         if Config.OLLAMA_WARMUP:
             warmup_ollama_model()
+
+    def _summarize_with_ollama(self, chunks: List[Dict], merged_input_text: str) -> Dict:
+        chunk_summaries = summarize_chunks_bart(chunks)
+        merged_text = merge_summaries_text(chunk_summaries)
+        topic_summary = build_topic_bullets_from_chunks(chunk_summaries)
+        global_summary = summarize_global(merged_text or merged_input_text)
+        final_summary = (
+            merge_bullet_summaries(topic_summary, global_summary)
+            if topic_summary
+            else global_summary
+        )
+        return {
+            "provider": "ollama",
+            "chunk_summaries": chunk_summaries,
+            "final_summary": sanitize_summary_text(final_summary),
+        }
+
+    def _summarize_with_local_model(self, chunks: List[Dict], merged_input_text: str) -> Dict:
+        chunk_summaries = summarize_chunks_local(
+            chunks,
+            model_name=Config.SUMMARIZER_MODEL,
+            device=Config.TRANSFORMER_DEVICE,
+        )
+        merged_text = merge_summaries_text(chunk_summaries)
+        topic_summary = build_topic_bullets_local(chunk_summaries)
+        global_summary = summarize_global_local(
+            merged_text or merged_input_text,
+            model_name=Config.SUMMARIZER_MODEL,
+            device=Config.TRANSFORMER_DEVICE,
+        )
+        final_summary = (
+            merge_bullet_summaries_local(topic_summary, global_summary)
+            if topic_summary
+            else global_summary
+        )
+        return {
+            "provider": "local",
+            "chunk_summaries": chunk_summaries,
+            "final_summary": sanitize_summary_text(final_summary),
+        }
+
+    def _get_exporter(self) -> "MeetingExporter":
+        if self.exporter is None:
+            from backend.utils.export_utils import MeetingExporter
+
+            self.exporter = MeetingExporter(header_image_path=str(PROJECT_ROOT / "college_header.jpg"))
+        return self.exporter
+
+    def _get_nlp_processor(self) -> "MeetingNLPProcessor":
+        if self._nlp_processor is None:
+            from backend.utils.nlp_processor import MeetingNLPProcessor
+
+            self._nlp_processor = MeetingNLPProcessor()
+        return self._nlp_processor
 
     def _save_upload(self, file: FileStorage) -> Path:
         suffix = Path(file.filename or "audio.wav").suffix or ".wav"
@@ -150,6 +213,9 @@ class MeetingService:
         return Path(temp_file.name)
 
     def _extract_text_from_pdf(self, file_path: Path) -> str:
+        import PyPDF2
+        import pdfplumber
+
         text = ""
         try:
             with pdfplumber.open(str(file_path)) as pdf:
@@ -299,15 +365,27 @@ class MeetingService:
         full_text = parsed["full_text"]
 
         chunks = chunk_transcript(segments, max_chars=2200)
-        chunk_summaries = summarize_chunks_bart(chunks)  # Ollama functions don't need model_name/device params
-        merged_text = merge_summaries_text(chunk_summaries)
-        topic_summary = build_topic_bullets_from_chunks(chunk_summaries)
-        global_summary = summarize_global(merged_text)  # Ollama functions don't need model_name/device params
+        provider = "local"
+        if ollama_is_available():
+            try:
+                summary_result = self._summarize_with_ollama(chunks, full_text)
+            except Exception as exc:
+                print(f"[WARN] Ollama summarization failed, falling back to local summarizer: {exc}")
+                summary_result = self._summarize_with_local_model(chunks, full_text)
+                summary_result["fallback_reason"] = str(exc)
+        else:
+            summary_result = self._summarize_with_local_model(chunks, full_text)
+            summary_result["fallback_reason"] = "Ollama unavailable"
 
-        final_summary = merge_bullet_summaries(topic_summary, global_summary) if topic_summary else global_summary
-        final_summary = sanitize_summary_text(final_summary)
+        provider = summary_result["provider"]
+        final_summary = summary_result["final_summary"]
 
-        structured = build_structure(segments, final_summary, full_text)
+        structured = build_structure(
+            segments,
+            final_summary,
+            full_text,
+            processor=self._get_nlp_processor(),
+        )
         decisions, action_items = extract_decisions_and_actions(full_text)
         if decisions:
             structured["decisions"] = decisions
@@ -320,6 +398,8 @@ class MeetingService:
             "summary": final_summary,
             "structured_summary": structured,
             "chunk_count": len(chunks),
+            "summary_provider": provider,
+            "summary_fallback_reason": summary_result.get("fallback_reason"),
         }
 
     def process_audio_file(self, file: FileStorage, language: Optional[str] = None) -> Dict:
@@ -356,10 +436,10 @@ class MeetingService:
     def export_minutes(self, meeting_data: Dict, export_format: str):
         export_format = export_format.lower()
         if export_format == "pdf":
-            return self.exporter.export_to_pdf(meeting_data), "application/pdf", "meeting-minutes.pdf"
+            return self._get_exporter().export_to_pdf(meeting_data), "application/pdf", "meeting-minutes.pdf"
         if export_format == "docx":
             return (
-                self.exporter.export_to_docx(meeting_data),
+                self._get_exporter().export_to_docx(meeting_data),
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 "meeting-minutes.docx",
             )
@@ -406,8 +486,9 @@ class MeetingService:
         attach_pdf: bool = True,
         attach_docx: bool = False,
     ) -> None:
-        pdf_buffer = self.exporter.export_to_pdf(meeting_data) if attach_pdf else None
-        docx_buffer = self.exporter.export_to_docx(meeting_data) if attach_docx else None
+        exporter = self._get_exporter()
+        pdf_buffer = exporter.export_to_pdf(meeting_data) if attach_pdf else None
+        docx_buffer = exporter.export_to_docx(meeting_data) if attach_docx else None
         send_summary_email(
             subject=subject or "AIMS Meeting Minutes",
             body=body or self.build_email_body(meeting_data),

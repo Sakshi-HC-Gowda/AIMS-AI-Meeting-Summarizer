@@ -1,5 +1,4 @@
 # Core Dependencies
-streamlit>=1.50.0
 nltk>=3.9.2
 pdfplumber>=0.11.7
 pypdf2>=3.0.1

@@ -5,6 +5,7 @@ from flask import Blueprint, request, send_file
 from backend.services.meeting_service import MeetingService
 from backend.services.recording_service import RecordingService
 from backend.utils.http import error, success
+from summarizer.ollama_summarizer import ollama_is_available
 
 api = Blueprint("api", __name__)
 meeting_service = MeetingService()
@@ -13,7 +14,21 @@ recording_service = RecordingService()
 
 @api.get("/health")
 def health():
-    return success({"status": "healthy"}, "Backend is running.")
+    ollama_ready = ollama_is_available()
+    return success(
+        {
+            "status": "healthy",
+            "services": {
+                "backend": "up",
+                "ollama": "up" if ollama_ready else "down",
+            },
+            "summarization": {
+                "primary": "ollama" if ollama_ready else "local",
+                "fallback": "local",
+            },
+        },
+        "Backend is running.",
+    )
 
 
 @api.post("/transcribe")

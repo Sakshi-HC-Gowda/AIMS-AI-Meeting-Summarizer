@@ -1,23 +1,36 @@
 """
-Ollama-Based Offline Summarizer using Gemma 3 Model
-This module handles all summarization using Ollama local LLM service.
-Requires: Ollama installed and running with 'ollama serve' before use
+Ollama-based offline summarizer.
+This module handles local LLM summarization through the Ollama HTTP API.
 """
 
 import os
-import requests
-import json
-from typing import List, Dict
 import re
+from typing import Dict, List
+
+import requests
 
 # Ollama Configuration
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
+OLLAMA_HEALTH_URL = os.getenv("OLLAMA_HEALTH_URL", "http://localhost:11434/api/tags")
 MODEL_NAME = os.getenv("OLLAMA_MODEL_NAME", "tinyllama")
-TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # request timeout in seconds
+CONNECT_TIMEOUT = float(os.getenv("OLLAMA_CONNECT_TIMEOUT", "3"))
+READ_TIMEOUT = float(os.getenv("OLLAMA_READ_TIMEOUT", os.getenv("OLLAMA_TIMEOUT", "45")))
 OLLAMA_WARMUP = os.getenv("OLLAMA_WARMUP", "true").lower() in ("1", "true", "yes")
 WARMUP_PROMPT = os.getenv("OLLAMA_WARMUP_PROMPT", "Please summarize this short sentence:")
 
 _OLLAMA_SESSION = requests.Session()
+
+
+def ollama_is_available() -> bool:
+    try:
+        response = _OLLAMA_SESSION.get(
+            OLLAMA_HEALTH_URL,
+            timeout=(CONNECT_TIMEOUT, min(READ_TIMEOUT, 5.0)),
+        )
+        response.raise_for_status()
+        return True
+    except requests.RequestException:
+        return False
 
 
 def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
@@ -43,7 +56,11 @@ def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
     }
     
     try:
-        response = _OLLAMA_SESSION.post(OLLAMA_URL, json=payload, timeout=TIMEOUT)
+        response = _OLLAMA_SESSION.post(
+            OLLAMA_URL,
+            json=payload,
+            timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+        )
         response.raise_for_status()
         result = response.json()
         return result.get("response", "").strip()
@@ -54,8 +71,10 @@ def _call_ollama(prompt: str, max_tokens: int = 200) -> str:
         )
     except requests.exceptions.Timeout:
         raise RuntimeError(
-            f"Ollama request timed out. "
-            "This may happen if the model is loading or the system is under heavy load."
+            "Ollama request timed out. "
+            f"Current timeouts are connect={CONNECT_TIMEOUT:g}s and read={READ_TIMEOUT:g}s. "
+            "Start Ollama with 'ollama serve', preload the model with 'ollama run tinyllama', "
+            "or increase OLLAMA_READ_TIMEOUT if your machine is slow."
         )
     except Exception as e:
         raise RuntimeError(f"Ollama API error: {e}")

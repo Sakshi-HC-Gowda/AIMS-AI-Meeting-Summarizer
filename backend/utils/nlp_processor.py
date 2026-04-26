@@ -6,12 +6,9 @@ import spacy
 from datetime import datetime
 
 try:
-    nltk.data.find('tokenizers/punkt_tab')
+    nltk.data.find('tokenizers/punkt')
 except LookupError:
-    try:
-        nltk.download('punkt_tab', quiet=True)
-    except:
-        nltk.download('punkt', quiet=True)
+    nltk.download('punkt', quiet=True)
 
 try:
     nltk.data.find('corpora/stopwords')
