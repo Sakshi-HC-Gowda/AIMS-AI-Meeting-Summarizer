@@ -1,4 +1,5 @@
 # Core Dependencies
+python-dotenv>=1.0.0
 streamlit>=1.50.0
 nltk>=3.9.2
 pdfplumber>=0.11.7

@@ -9,7 +9,7 @@ import pdfplumber
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
-from config import Config
+from backend.config import Config
 
 PROJECT_ROOT = Config.PROJECT_ROOT
 if str(PROJECT_ROOT) not in os.sys.path:
